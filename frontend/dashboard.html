@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>SIGAT - Painel de Controle</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; margin: 0; background: #f4f6f9; }
+        header { background: #004a8d; color: white; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; }
+        .container { padding: 30px; max-width: 900px; margin: auto; }
+        .cards { display: flex; gap: 20px; margin-top: 20px; }
+        .card { background: white; padding: 20px; border-radius: 8px; flex: 1; box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
+        button { background: #d93025; color: white; border: none; padding: 8px 15px; border-radius: 4px; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+<header>
+    <div><strong>SIGAT</strong> | Painel Administrativo</div>
+    <div>
+        <span id="userInfo" style="margin-right: 15px;">Carregando...</span>
+        <button onclick="sair()">Sair</button>
+    </div>
+</header>
+
+<div class="container">
+    <h3>Resumo de Atendimentos</h3>
+    <div class="cards">
+        <div class="card">
+            <h4>Senhas Aguardando</h4>
+            <h1 id="aguardando">-</h1>
+        </div>
+        <div class="card">
+            <h4>Atendimentos Realizados Hoje</h4>
+            <h1 id="realizados">-</h1>
+        </div>
+    </div>
+</div>
+
+<script>
+    async function carregarPainel() {
+        const token = localStorage.getItem('sigat_token');
+        if (!token) {
+            window.location.href = 'index.html';
+            return;
+        }
+
+        const response = await fetch('http://127.0.0.1:8000/api/v1/me', {
+            headers: { 'Authorization': `Bearer ${token}` }
+        });
+
+        if (!response.ok) {
+            sair();
+            return;
+        }
+
+        const dados = await response.json();
+        document.getElementById('userInfo').textContent = `${dados.nome} (${dados.perfil})`;
+        document.getElementById('aguardando').textContent = dados.senhas_aguardando;
+        document.getElementById('realizados').textContent = dados.atendimentos_hoje;
+    }
+
+    function sair() {
+        localStorage.removeItem('sigat_token');
+        window.location.href = 'index.html';
+    }
+
+    carregarPainel();
+</script>
+
+</body>
+</html>
