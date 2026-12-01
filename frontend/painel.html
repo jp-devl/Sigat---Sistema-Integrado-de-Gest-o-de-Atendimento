@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>SIGAT - Painel de Chamada</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; margin: 0; background: #0f172a; color: white; display: flex; height: 100vh; }
+        .principal { flex: 2; display: flex; flex-direction: column; justify-content: center; align-items: center; border-right: 2px solid #1e293b; }
+        .lateral { flex: 1; padding: 30px; background: #1e293b; }
+        .label { font-size: 28px; color: #94a3b8; text-transform: uppercase; letter-spacing: 2px; }
+        .senha-destaque { font-size: 140px; font-weight: bold; color: #38bdf8; margin: 10px 0; }
+        .guiche-destaque { font-size: 54px; font-weight: bold; background: #004a8d; padding: 15px 40px; border-radius: 12px; }
+        .item-historico { background: #334155; padding: 15px; border-radius: 8px; margin-bottom: 12px; display: flex; justify-content: space-between; font-size: 22px; }
+    </style>
+</head>
+<body>
+
+<div class="principal">
+    <div class="label">Senha Atual</div>
+    <div class="senha-destaque" id="senhaAtual">---</div>
+    <div class="guiche-destaque" id="guicheAtual">Aguardando</div>
+</div>
+
+<div class="lateral">
+    <h2>Últimas Chamadas</h2>
+    <div id="listaHistorico"></div>
+</div>
+
+<script>
+    async function atualizarTV() {
+        try {
+            const res = await fetch('http://127.0.0.1:8000/api/v1/painel');
+            const dados = await res.json();
+
+            if (dados.atual) {
+                document.getElementById('senhaAtual').textContent = dados.atual.codigo;
+                document.getElementById('guicheAtual').textContent = dados.atual.guiche;
+            }
+
+            const histDiv = document.getElementById('listaHistorico');
+            histDiv.innerHTML = dados.historico.map(item => `
+                <div class="item-historico">
+                    <strong>${item.codigo}</strong>
+                    <span>${item.guiche}</span>
+                </div>
+            `).join('');
+        } catch (e) {
+            console.error('Erro ao atualizar painel:', e);
+        }
+    }
+
+    atualizarTV();
+    setInterval(atualizarTV, 3000);
+</script>
+
+</body>
+</html>

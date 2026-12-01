@@ -2,61 +2,110 @@
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <title>SIGAT - Painel de Controle</title>
+    <title>SIGAT - Painel do Atendente</title>
     <style>
         body { font-family: 'Segoe UI', sans-serif; margin: 0; background: #f4f6f9; }
         header { background: #004a8d; color: white; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; }
         .container { padding: 30px; max-width: 900px; margin: auto; }
-        .cards { display: flex; gap: 20px; margin-top: 20px; }
+        .cards { display: flex; gap: 20px; margin-bottom: 25px; }
         .card { background: white; padding: 20px; border-radius: 8px; flex: 1; box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
-        button { background: #d93025; color: white; border: none; padding: 8px 15px; border-radius: 4px; cursor: pointer; }
+        .box-chamada { background: white; padding: 25px; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.08); border-left: 5px solid #004a8d; }
+        select, button { padding: 10px 16px; font-size: 15px; border-radius: 4px; }
+        .btn-chamar { background: #198754; color: white; border: none; font-weight: bold; cursor: pointer; }
+        .btn-chamar:hover { background: #146c43; }
+        .btn-sair { background: #d93025; color: white; border: none; cursor: pointer; }
+        .links-rapidos { margin-top: 20px; display: flex; gap: 15px; }
+        .links-rapidos a { color: #004a8d; font-weight: 600; text-decoration: none; }
+        #senhaAtualBox { margin-top: 20px; padding: 15px; background: #e8f4fd; border-radius: 6px; font-size: 18px; display: none; }
     </style>
 </head>
 <body>
 
 <header>
-    <div><strong>SIGAT</strong> | Painel Administrativo</div>
+    <div><strong>SIGAT</strong> | Mesa de Atendimento</div>
     <div>
         <span id="userInfo" style="margin-right: 15px;">Carregando...</span>
-        <button onclick="sair()">Sair</button>
+        <button class="btn-sair" onclick="sair()">Sair</button>
     </div>
 </header>
 
 <div class="container">
-    <h3>Resumo de Atendimentos</h3>
     <div class="cards">
         <div class="card">
             <h4>Senhas Aguardando</h4>
-            <h1 id="aguardando">-</h1>
+            <h1 id="aguardando">0</h1>
         </div>
         <div class="card">
-            <h4>Atendimentos Realizados Hoje</h4>
-            <h1 id="realizados">-</h1>
+            <h4>Atendimentos Chamados</h4>
+            <h1 id="realizados">0</h1>
         </div>
+    </div>
+
+    <div class="box-chamada">
+        <h3>Controle de Chamada</h3>
+        <label for="guicheSelect">Seu Guichê:</label>
+        <select id="guicheSelect">
+            <option value="Guichê 01">Guichê 01</option>
+            <option value="Guichê 02">Guichê 02</option>
+            <option value="Guichê 03">Guichê 03</option>
+            <option value="Guichê 04">Guichê 04</option>
+        </select>
+        <button class="btn-chamar" onclick="chamarProxima()">Chamar Próxima Senha</button>
+
+        <div id="senhaAtualBox"></div>
+    </div>
+
+    <div class="links-rapidos">
+        <a href="totem.html" target="_blank">Abrir Totem de Senhas ↗</a>
+        <a href="painel.html" target="_blank">Abrir Painel da TV ↗</a>
     </div>
 </div>
 
 <script>
+    const API = 'http://127.0.0.1:8000/api/v1';
+
     async function carregarPainel() {
         const token = localStorage.getItem('sigat_token');
-        if (!token) {
-            window.location.href = 'index.html';
-            return;
-        }
+        if (!token) return window.location.href = 'index.html';
 
-        const response = await fetch('http://127.0.0.1:8000/api/v1/me', {
+        const response = await fetch(`${API}/me`, {
             headers: { 'Authorization': `Bearer ${token}` }
         });
 
-        if (!response.ok) {
-            sair();
-            return;
-        }
+        if (!response.ok) return sair();
 
         const dados = await response.json();
         document.getElementById('userInfo').textContent = `${dados.nome} (${dados.perfil})`;
         document.getElementById('aguardando').textContent = dados.senhas_aguardando;
         document.getElementById('realizados').textContent = dados.atendimentos_hoje;
+    }
+
+    async function chamarProxima() {
+        const token = localStorage.getItem('sigat_token');
+        const guiche = document.getElementById('guicheSelect').value;
+        const box = document.getElementById('senhaAtualBox');
+
+        const response = await fetch(`${API}/senhas/chamar`, {
+            method: 'POST',
+            headers: {
+                'Authorization': `Bearer ${token}`,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ guiche })
+        });
+
+        const data = await response.json();
+        box.style.display = 'block';
+
+        if (!response.ok) {
+            box.style.background = '#fde8e8';
+            box.innerHTML = `<strong>Aviso:</strong> ${data.detail}`;
+            return;
+        }
+
+        box.style.background = '#e8f4fd';
+        box.innerHTML = `Chamando agora: <strong>${data.codigo}</strong> (${data.tipo}) — <strong>${data.guiche}</strong>`;
+        carregarPainel();
     }
 
     function sair() {
@@ -65,6 +114,7 @@
     }
 
     carregarPainel();
+    setInterval(carregarPainel, 5000);
 </script>
 
 </body>

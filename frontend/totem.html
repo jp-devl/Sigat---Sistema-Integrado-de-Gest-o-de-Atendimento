@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>SIGAT - Totem de Autoatendimento</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #004a8d; color: white; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .totem { background: white; color: #333; padding: 40px; border-radius: 12px; text-align: center; width: 420px; box-shadow: 0 8px 24px rgba(0,0,0,0.25); }
+        h1 { color: #004a8d; margin-bottom: 5px; }
+        button { width: 100%; padding: 18px; margin-top: 15px; font-size: 18px; font-weight: bold; border: none; border-radius: 8px; cursor: pointer; color: white; }
+        .btn-normal { background: #004a8d; }
+        .btn-pref { background: #d97706; }
+        #ticket { margin-top: 25px; padding: 20px; border: 2px dashed #004a8d; border-radius: 8px; display: none; }
+        #ticket h2 { font-size: 42px; margin: 10px 0; color: #004a8d; }
+    </style>
+</head>
+<body>
+
+<div class="totem">
+    <h1>SIGAT</h1>
+    <p>Selecione o tipo de atendimento:</p>
+    <button class="btn-normal" onclick="emitirSenha('NORMAL')">Atendimento Normal</button>
+    <button class="btn-pref" onclick="emitirSenha('PREFERENCIAL')">Atendimento Preferencial</button>
+
+    <div id="ticket">
+        <span>Sua senha é:</span>
+        <h2 id="codigoSenha">-</h2>
+        <small id="tipoSenha"></small>
+    </div>
+</div>
+
+<script>
+    async function emitirSenha(tipo) {
+        const res = await fetch('http://127.0.0.1:8000/api/v1/senhas', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ tipo })
+        });
+        const data = await res.json();
+        document.getElementById('ticket').style.display = 'block';
+        document.getElementById('codigoSenha').textContent = data.codigo;
+        document.getElementById('tipoSenha').textContent = `Fila ${data.tipo}`;
+    }
+</script>
+
+</body>
+</html>
