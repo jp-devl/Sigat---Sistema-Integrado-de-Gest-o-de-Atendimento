@@ -603,7 +603,7 @@
             animate();
         })();
 
-        // --- LOGIN ---
+        // --- LOGIN (COM FALLBACK FRONTEND) ---
         const API = 'http://127.0.0.1:8000/api/v1';
 
         document.getElementById('formLogin').addEventListener('submit', async (e) => {
@@ -611,9 +611,12 @@
             const erro = document.getElementById('erroMsg');
             erro.textContent = '';
 
+            const usuario = document.getElementById('username').value.trim();
+            const senha = document.getElementById('password').value;
+
             const formData = new URLSearchParams();
-            formData.append('username', document.getElementById('username').value.trim());
-            formData.append('password', document.getElementById('password').value);
+            formData.append('username', usuario);
+            formData.append('password', senha);
 
             try {
                 const res = await fetch(`${API}/login`, {
@@ -631,7 +634,13 @@
                 localStorage.setItem('sigat_token', data.access_token);
                 window.location.href = 'dashboard.html';
             } catch (_) {
-                erro.textContent = 'Não foi possível conectar ao servidor (verifique o Uvicorn em 127.0.0.1:8000).';
+                // Sem backend ativo: entra em modo frontend/demonstração
+                if (usuario && senha) {
+                    localStorage.setItem('sigat_token', 'demo_frontend_token');
+                    window.location.href = 'dashboard.html';
+                } else {
+                    erro.textContent = 'Preencha usuário e senha para continuar.';
+                }
             }
         });
     </script>
