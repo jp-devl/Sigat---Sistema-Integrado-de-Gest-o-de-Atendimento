@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+﻿from datetime import datetime, timedelta, timezone
 from fastapi import FastAPI, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from fastapi.middleware.cors import CORSMiddleware
@@ -6,24 +6,43 @@ from pydantic import BaseModel
 from pwdlib import PasswordHash
 from sqlalchemy.orm import Session
 import jwt
-
+import os
 from backend.database import SessionLocal, UsuarioDB, SenhaDB, criar_tabelas
 
-SECRET_KEY = "sigat_chave_secreta_desenvolvimento_mude_em_producao"
+ENVIRONMENT = os.getenv("SIGAT_ENV", "development").lower()
+
+SECRET_KEY = os.getenv("SIGAT_SECRET_KEY")
+
+if not SECRET_KEY:
+    if ENVIRONMENT == "production":
+        raise RuntimeError("Configure SIGAT_SECRET_KEY nas variáveis de ambiente.")
+    SECRET_KEY = "sigat_chave_local_apenas_para_desenvolvimento"
+
 ALGORITHM = "HS256"
 
 password_hash = PasswordHash.recommended()
 criar_tabelas()
 
 app = FastAPI(
-    title="SIGAT - API de Gestão de Atendimento",
-    description="API RESTful com autenticação JWT, Argon2, SQLite, gestão de filas, dashboard e painel TV.",
+    title="SIGAT - API de GestÃ£o de Atendimento",
+    description="API RESTful com autenticaÃ§Ã£o JWT, Argon2, SQLite, gestÃ£o de filas, dashboard e painel TV.",
     version="3.1.0"
 )
 
+origens_configuradas = os.getenv(
+    "SIGAT_CORS_ORIGINS",
+    "http://localhost:5500,http://127.0.0.1:5500,http://localhost:8000"
+)
+
+origens_permitidas = [
+    origem.strip()
+    for origem in origens_configuradas.split(",")
+    if origem.strip()
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=origens_permitidas,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -43,21 +62,41 @@ def get_db():
 def inicializar_usuarios():
     db = SessionLocal()
     try:
-        if not db.query(UsuarioDB).filter(UsuarioDB.username == "admin").first():
-            db.add(UsuarioDB(
-                username="admin",
-                senha_hash=password_hash.hash("123"),
-                nome="Administrador Geral",
-                perfil="Gestor"
-            ))
-        if not db.query(UsuarioDB).filter(UsuarioDB.username == "atendente").first():
-            db.add(UsuarioDB(
-                username="atendente",
-                senha_hash=password_hash.hash("123"),
-                nome="João Pedro",
-                perfil="Atendente"
-            ))
-        db.commit()
+        if ENVIRONMENT == "production":
+            username = os.getenv("SIGAT_BOOTSTRAP_ADMIN_USERNAME")
+            senha = os.getenv("SIGAT_BOOTSTRAP_ADMIN_PASSWORD")
+
+            if username and senha:
+                if not db.query(UsuarioDB).first():
+                    db.add(UsuarioDB(
+                        username=username,
+                        senha_hash=password_hash.hash(senha),
+                        nome="Administrador Geral",
+                        perfil="Gestor"
+                    ))
+                    db.commit()
+        else:
+            if not db.query(UsuarioDB).filter(
+                UsuarioDB.username == "admin"
+            ).first():
+                db.add(UsuarioDB(
+                    username="admin",
+                    senha_hash=password_hash.hash("123"),
+                    nome="Administrador Geral",
+                    perfil="Gestor"
+                ))
+
+            if not db.query(UsuarioDB).filter(
+                UsuarioDB.username == "atendente"
+            ).first():
+                db.add(UsuarioDB(
+                    username="atendente",
+                    senha_hash=password_hash.hash("123"),
+                    nome="João Pedro",
+                    perfil="Atendente"
+                ))
+
+            db.commit()
     finally:
         db.close()
 
@@ -81,7 +120,7 @@ class ChamarSenhaRequest(BaseModel):
     guiche: str
 
 
-# --- SEGURANÇA ---
+# --- SEGURANÃ‡A ---
 def criar_token(dados: dict):
     copia = dados.copy()
     copia.update({"exp": datetime.now(timezone.utc) + timedelta(hours=4)})
@@ -93,21 +132,21 @@ def validar_token(token: str = Depends(oauth2_scheme), db: Session = Depends(get
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
         username: str = payload.get("sub")
         if not username:
-            raise HTTPException(status_code=401, detail="Token inválido")
+            raise HTTPException(status_code=401, detail="Token invÃ¡lido")
         usuario = db.query(UsuarioDB).filter(UsuarioDB.username == username).first()
         if not usuario:
-            raise HTTPException(status_code=401, detail="Usuário não encontrado")
+            raise HTTPException(status_code=401, detail="UsuÃ¡rio nÃ£o encontrado")
         return usuario
     except jwt.PyJWTError:
-        raise HTTPException(status_code=401, detail="Sessão expirada ou inválida")
+        raise HTTPException(status_code=401, detail="SessÃ£o expirada ou invÃ¡lida")
 
 
-# --- AUTENTICAÇÃO E USUÁRIOS ---
+# --- AUTENTICAÃ‡ÃƒO E USUÃRIOS ---
 @app.post("/api/v1/login")
 def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
     usuario = db.query(UsuarioDB).filter(UsuarioDB.username == form_data.username).first()
     if not usuario or not password_hash.verify(form_data.password, usuario.senha_hash):
-        raise HTTPException(status_code=401, detail="Usuário ou senha incorretos")
+        raise HTTPException(status_code=401, detail="UsuÃ¡rio ou senha incorretos")
     token = criar_token({"sub": usuario.username})
     return {"access_token": token, "token_type": "bearer"}
 
@@ -141,9 +180,9 @@ def criar_usuario(
     db: Session = Depends(get_db)
 ):
     if usuario_atual.perfil != "Gestor":
-        raise HTTPException(status_code=403, detail="Apenas Gestores podem cadastrar usuários.")
+        raise HTTPException(status_code=403, detail="Apenas Gestores podem cadastrar usuÃ¡rios.")
     if db.query(UsuarioDB).filter(UsuarioDB.username == dados.username).first():
-        raise HTTPException(status_code=400, detail="Nome de usuário já existe.")
+        raise HTTPException(status_code=400, detail="Nome de usuÃ¡rio jÃ¡ existe.")
 
     novo = UsuarioDB(
         username=dados.username,
@@ -153,10 +192,10 @@ def criar_usuario(
     )
     db.add(novo)
     db.commit()
-    return {"mensagem": f"Usuário '{dados.username}' criado com sucesso."}
+    return {"mensagem": f"UsuÃ¡rio '{dados.username}' criado com sucesso."}
 
 
-# --- FLUXO DE SENHAS (TOTEM / RECEPÇÃO) ---
+# --- FLUXO DE SENHAS (TOTEM / RECEPÃ‡ÃƒO) ---
 @app.post("/api/v1/senhas")
 def gerar_senha(dados: GerarSenhaRequest, db: Session = Depends(get_db)):
     tipo = dados.tipo.upper()
@@ -189,7 +228,7 @@ def chamar_proxima_senha(
     if em_aberto:
         raise HTTPException(
             status_code=400,
-            detail=f"Finalize ou cancele a senha {em_aberto.codigo} antes de chamar a próxima."
+            detail=f"Finalize ou cancele a senha {em_aberto.codigo} antes de chamar a prÃ³xima."
         )
 
     proxima = (
@@ -232,7 +271,7 @@ def finalizar_senha(
 ):
     senha = db.query(SenhaDB).filter(SenhaDB.codigo == codigo.upper()).first()
     if not senha or senha.status != "CHAMADA":
-        raise HTTPException(status_code=404, detail="Senha não encontrada ou não está em atendimento.")
+        raise HTTPException(status_code=404, detail="Senha nÃ£o encontrada ou nÃ£o estÃ¡ em atendimento.")
 
     senha.status = "FINALIZADA"
     senha.finalizado_em = datetime.now(timezone.utc)
@@ -248,12 +287,12 @@ def cancelar_senha(
 ):
     senha = db.query(SenhaDB).filter(SenhaDB.codigo == codigo.upper()).first()
     if not senha or senha.status not in ["AGUARDANDO", "CHAMADA"]:
-        raise HTTPException(status_code=404, detail="Senha não pode ser cancelada.")
+        raise HTTPException(status_code=404, detail="Senha nÃ£o pode ser cancelada.")
 
     senha.status = "CANCELADA"
     senha.finalizado_em = datetime.now(timezone.utc)
     db.commit()
-    return {"mensagem": f"Senha {senha.codigo} cancelada (ausência/desistência)."}
+    return {"mensagem": f"Senha {senha.codigo} cancelada (ausÃªncia/desistÃªncia)."}
 
 
 # --- DASHBOARD E INDICADORES ---
@@ -280,17 +319,17 @@ def obter_dados_dashboard(
             "id": idx,
             "atendente": u.nome,
             "perfil": u.perfil,
-            "guiche": f"Guichê {idx:02d}",
-            "situacao": "EM ATENDIMENTO" if em_atend else "DISPONÍVEL",
+            "guiche": f"GuichÃª {idx:02d}",
+            "situacao": "EM ATENDIMENTO" if em_atend else "DISPONÃVEL",
             "senha_atual": em_atend.codigo if em_atend else None
         })
 
     unidades = [
         {"nome": "Palmas - Central", "total": max(24, finalizadas + 18)},
-        {"nome": "Araguaína - Posto", "total": 19},
+        {"nome": "AraguaÃ­na - Posto", "total": 19},
         {"nome": "Gurupi - Unidade", "total": 15},
         {"nome": "Porto Nacional", "total": 12},
-        {"nome": "Paraíso - Posto", "total": 9},
+        {"nome": "ParaÃ­so - Posto", "total": 9},
     ]
 
     return {
@@ -311,7 +350,7 @@ def obter_dados_dashboard(
     }
 
 
-# --- PAINEL PÚBLICO (TV) ---
+# --- PAINEL PÃšBLICO (TV) ---
 @app.get("/api/v1/painel")
 def obter_painel_tv(db: Session = Depends(get_db)):
     ultimas_chamadas = (
