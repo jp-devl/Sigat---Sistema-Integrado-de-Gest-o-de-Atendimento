@@ -1,310 +1,640 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SIGAT - Login</title>
+    <title>SRA - Sistema de Relatórios de Atendimento</title>
+    <link rel="icon" type="image/png" href="logo-sra.png">
+    <link rel="shortcut icon" type="image/png" href="logo-sra.png">
+    <script>
+        (function aplicarIconeLogoSRA() {
+            const img = new Image();
+            img.src = 'logo-sra.png';
+            img.onload = () => {
+                const canvas = document.createElement('canvas');
+                const size = 64;
+                canvas.width = size;
+                canvas.height = size;
+                const ctx = canvas.getContext('2d');
+
+                // Pega a faixa quadrada da esquerda onde fica o emblema circular da logo SRA
+                const cropSide = img.height;
+                ctx.drawImage(img, 0, 0, cropSide, cropSide, 0, 0, size, size);
+
+                let link = document.querySelector("link[rel*='icon']");
+                if (!link) {
+                    link = document.createElement('link');
+                    link.rel = 'icon';
+                    document.head.appendChild(link);
+                }
+                link.type = 'image/png';
+                link.href = canvas.toDataURL('image/png');
+            };
+        })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
     <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; }
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --bg-canvas: #e9eff7;
+            --bg-card: rgba(255, 255, 255, 0.96);
+            --bg-left: rgba(248, 250, 252, 0.92);
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --border-input: #cbd5e1;
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+        }
 
         body {
             font-family: 'Inter', sans-serif;
             min-height: 100vh;
-            background: #eef2f6;
-            color: #1f2937;
+            background: var(--bg-canvas);
+            color: var(--text-main);
             display: flex;
             flex-direction: column;
             justify-content: space-between;
+            position: relative;
+            overflow-x: hidden;
         }
 
-        .main-wrapper {
+        /* FUNDO THREE.JS */
+        #three-bg {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .center-wrap {
+            position: relative;
+            z-index: 1;
             flex: 1;
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 20px;
+            padding: 24px 16px;
         }
 
         .login-box {
-            display: flex;
-            width: 100%;
-            max-width: 740px;
-            background: #f8fafc;
-            border-radius: 6px;
-            overflow: hidden;
-            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
-            border: 1px solid #dde3ea;
             position: relative;
+            width: 100%;
+            max-width: 720px;
+            background: var(--bg-card);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(226, 232, 240, 0.95);
+            border-radius: 14px;
+            box-shadow: 0 22px 50px -16px rgba(15, 23, 42, 0.18);
+            display: grid;
+            grid-template-columns: 270px 1fr;
+            overflow: hidden;
+            transition: transform 0.22s ease, box-shadow 0.22s ease;
         }
 
+        .login-box:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 26px 56px -16px rgba(15, 23, 42, 0.22);
+        }
+
+        /* FAIXA LATERAL ESQUERDA */
         .login-box::before {
-            content: "";
+            content: '';
             position: absolute;
             top: 0;
             left: 0;
-            width: 4px;
+            width: 5px;
             height: 100%;
-            background: linear-gradient(180deg, #38bdf8 0%, #2563eb 55%, #1d4ed8 100%);
+            background: linear-gradient(180deg, #f59e0b 0%, #2563eb 55%, #06b6d4 100%);
+            z-index: 2;
         }
 
-        .brand-side {
-            width: 44%;
+        .left-pane {
+            background: var(--bg-left);
+            border-right: 1px solid #e2e8f0;
             padding: 28px 20px;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            background: #f8fafc;
+            gap: 12px;
         }
 
-        .brand-side img {
+        .left-pane img {
+            max-width: 220px;
+            max-height: 125px;
             width: 100%;
-            max-width: 260px;
             height: auto;
-            display: block;
             object-fit: contain;
+            mix-blend-mode: multiply;
+            transition: transform 0.2s ease;
         }
 
-        .form-side {
-            flex: 1;
-            background: #ffffff;
+        .left-pane img:hover {
+            transform: scale(1.04);
+        }
+
+        .right-pane {
+            padding: 28px 30px 24px;
             display: flex;
             flex-direction: column;
-            justify-content: center;
-            border-left: 1px solid #e5e7eb;
-        }
-
-        .fields-area {
-            padding: 28px 28px 20px 28px;
-        }
-
-        .field-group {
-            position: relative;
-            margin-bottom: 18px;
-        }
-
-        .field-group:last-child {
-            margin-bottom: 0;
-        }
-
-        .field-label {
-            position: absolute;
-            top: -8px;
-            left: 10px;
-            background: #ffffff;
-            padding: 0 5px;
-            font-size: 11px;
-            font-weight: 500;
-            color: #4b5563;
-            z-index: 2;
-        }
-
-        .input-box {
-            display: flex;
-            align-items: center;
-            border: 1px solid #cbd5e1;
-            border-radius: 4px;
-            background: #ffffff;
-            transition: border-color 0.2s, box-shadow 0.2s;
-        }
-
-        .input-box:focus-within {
-            border-color: #2563eb;
-            box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
-        }
-
-        .input-prefix {
-            padding: 0 10px 0 12px;
-            color: #64748b;
-            display: flex;
-            align-items: center;
-        }
-
-        .input-box input {
-            flex: 1;
-            border: none;
-            outline: none;
-            padding: 10px 10px 10px 0;
-            font-size: 14px;
-            font-family: inherit;
-            color: #111827;
-            background: transparent;
-        }
-
-        .toggle-btn {
-            background: none;
-            border: none;
-            padding: 0 10px;
-            color: #64748b;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-        }
-
-        .action-bar {
-            background: #f8fafc;
-            border-top: 1px solid #e5e7eb;
-            padding: 12px 28px;
-            display: flex;
-            align-items: center;
             justify-content: space-between;
+            gap: 18px;
         }
 
-        .erro {
-            font-size: 12px;
-            font-weight: 500;
-            color: #dc2626;
+        .fields-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        /* CAMPO COM LABEL EMBUTIDA NA BORDA */
+        .field-box {
+            border: 1px solid var(--border-input);
+            border-radius: 8px;
+            padding: 0 10px 6px 12px;
+            background: rgba(255, 255, 255, 0.95);
+            transition: border-color 0.18s ease, box-shadow 0.18s ease;
+        }
+
+        .field-box:focus-within {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+        }
+
+        .field-box legend {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-muted);
+            padding: 0 5px;
+            margin-left: 2px;
+            transition: color 0.18s ease;
+        }
+
+        .field-box:focus-within legend {
+            color: var(--primary);
+        }
+
+        .field-inner {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+        }
+
+        .field-icon {
+            color: #64748b;
+            display: flex;
+            flex-shrink: 0;
+        }
+
+        .field-inner input {
+            width: 100%;
+            border: none;
+            background: transparent;
+            color: var(--text-main);
+            font-family: inherit;
+            font-size: 13px;
+            padding: 5px 2px;
+        }
+
+        .field-inner input:focus {
+            outline: none;
+        }
+
+        /* Evita olho duplicado nativo do Edge/IE */
+        input[type="password"]::-ms-reveal,
+        input[type="password"]::-ms-clear {
+            display: none;
+        }
+
+        .toggle-pass {
+            background: transparent;
+            border: none;
+            color: #64748b;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 4px;
+            border-radius: 6px;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: color 0.15s ease, background 0.15s ease;
+        }
+
+        .toggle-pass:hover {
+            color: var(--primary);
+            background: rgba(37, 99, 235, 0.08);
+        }
+
+        .action-row {
+            padding-top: 12px;
+            border-top: 1px solid #f1f5f9;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 12px;
         }
 
         .btn-login {
-            margin-left: auto;
-            background: #2563eb;
-            color: #ffffff;
-            border: none;
-            border-radius: 4px;
-            padding: 8px 20px;
-            font-size: 13px;
-            font-weight: 600;
-            cursor: pointer;
             display: inline-flex;
             align-items: center;
             gap: 8px;
-            transition: background 0.2s;
+            padding: 9px 20px;
+            border: none;
+            border-radius: 8px;
+            background: var(--primary);
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 6px 14px -4px rgba(37, 99, 235, 0.55);
+            transition: background 0.18s ease, transform 0.16s ease, box-shadow 0.18s ease;
         }
 
         .btn-login:hover {
-            background: #1d4ed8;
+            background: var(--primary-hover);
+            transform: translateY(-1px);
+            box-shadow: 0 10px 20px -6px rgba(37, 99, 235, 0.65);
         }
 
-        footer {
-            background: #ffffff;
+        .btn-login:active {
+            transform: translateY(0);
+        }
+
+        .erro-msg {
+            font-size: 12px;
+            font-weight: 600;
+            color: #dc2626;
+            min-height: 18px;
+            text-align: right;
+        }
+
+        /* RODAPÉ INFERIOR */
+        .footer-bar {
+            position: relative;
+            z-index: 1;
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
             border-top: 1px solid #e2e8f0;
-            padding: 10px 28px;
+            padding: 10px 24px;
             display: flex;
-            justify-content: space-between;
             align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
             font-size: 11px;
-            color: #475569;
+            color: var(--text-muted);
         }
 
-        .footer-logo {
-            height: 28px;
-            width: auto;
-            object-fit: contain;
+        .footer-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
         }
 
-        @media (max-width: 680px) {
-            .login-box { flex-direction: column; max-width: 420px; }
-            .brand-side { width: 100%; padding: 22px 16px; }
-            .form-side { border-left: none; border-top: 1px solid #e5e7eb; }
+        .footer-emblem {
+            width: 22px;
+            height: 22px;
+            border-radius: 6px;
+            background: linear-gradient(135deg, #2563eb, #06b6d4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #ffffff;
+            font-weight: 800;
+            font-size: 9px;
+            flex-shrink: 0;
+        }
+
+        .footer-left strong {
+            display: block;
+            color: var(--text-main);
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .footer-right {
+            text-align: right;
+            font-weight: 500;
+        }
+
+        .footer-right span {
+            display: block;
+            color: var(--primary);
+            font-weight: 800;
+            font-size: 13px;
+            letter-spacing: -0.3px;
+        }
+
+        @media (max-width: 620px) {
+            .login-box {
+                grid-template-columns: 1fr;
+                max-width: 390px;
+            }
+
+            .left-pane {
+                border-right: none;
+                border-bottom: 1px solid #e2e8f0;
+                padding: 22px;
+            }
+
+            .left-pane img {
+                max-width: 190px;
+                max-height: 105px;
+            }
+
+            .right-pane {
+                padding: 22px 20px 18px;
+            }
         }
     </style>
 </head>
+
 <body>
 
-    <div class="main-wrapper">
+    <canvas id="three-bg"></canvas>
+
+    <div class="center-wrap">
         <div class="login-box">
-            <div class="brand-side">
-                <img src="logo-sigat.png" alt="Logo SIGAT">
+            <div class="left-pane">
+                <img src="logo-sra.png" alt="Logo"
+                    onerror="this.style.display='none'; document.getElementById('sraFallback').style.display='flex';">
+                <div id="sraFallback" style="display:none;flex-direction:column;align-items:center;gap:6px;">
+                    <svg width="72" height="72" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <defs>
+                            <linearGradient id="sraLogoGrad" x1="0" y1="0" x2="40" y2="40"
+                                gradientUnits="userSpaceOnUse">
+                                <stop offset="0%" stop-color="#1D4ED8" />
+                                <stop offset="100%" stop-color="#06B6D4" />
+                            </linearGradient>
+                        </defs>
+                        <rect width="40" height="40" rx="10" fill="url(#sraLogoGrad)" />
+                        <rect x="9" y="21" width="5" height="9" rx="2" fill="#FFFFFF" />
+                        <rect x="17.5" y="15" width="5" height="15" rx="2" fill="#FFFFFF" />
+                        <rect x="26" y="10" width="5" height="20" rx="2" fill="#BAE6FD" />
+                    </svg>
+                </div>
             </div>
 
-            <div class="form-side">
-                <form id="loginForm">
-                    <div class="fields-area">
-                        <div class="field-group">
-                            <span class="field-label">Usuário</span>
-                            <div class="input-box">
-                                <span class="input-prefix">
-                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
-                                        <circle cx="12" cy="7" r="4"/>
-                                    </svg>
-                                </span>
-                                <input type="text" id="username" placeholder="Digite seu usuário" required>
-                            </div>
+            <form class="right-pane" id="formLogin">
+                <div class="fields-stack">
+                    <fieldset class="field-box">
+                        <legend>Usuário</legend>
+                        <div class="field-inner">
+                            <span class="field-icon">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2">
+                                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                                    <circle cx="12" cy="7" r="4" />
+                                </svg>
+                            </span>
+                            <input type="text" id="username" placeholder="Digite seu usuário" required
+                                autocomplete="username">
                         </div>
+                    </fieldset>
 
-                        <div class="field-group">
-                            <span class="field-label">Senha</span>
-                            <div class="input-box">
-                                <span class="input-prefix">
-                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                        <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/>
-                                    </svg>
-                                </span>
-                                <input type="password" id="password" placeholder="Digite sua senha" required>
-                                <button type="button" class="toggle-btn" onclick="alternarSenha()" title="Mostrar/Ocultar senha">
-                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
-                                        <circle cx="12" cy="12" r="3"/>
-                                    </svg>
-                                </button>
-                            </div>
+                    <fieldset class="field-box">
+                        <legend>Senha</legend>
+                        <div class="field-inner">
+                            <span class="field-icon">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2">
+                                    <path
+                                        d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4" />
+                                </svg>
+                            </span>
+                            <input type="password" id="password" placeholder="Digite sua senha" required
+                                autocomplete="current-password">
+                            <button type="button" class="toggle-pass" id="btnTogglePass"
+                                title="Mostrar ou ocultar senha" aria-label="Mostrar ou ocultar senha">
+                                <svg id="iconEyeOpen" width="17" height="17" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="2">
+                                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                                    <circle cx="12" cy="12" r="3" />
+                                </svg>
+                                <svg id="iconEyeClosed" style="display:none;" width="17" height="17" viewBox="0 0 24 24"
+                                    fill="none" stroke="currentColor" stroke-width="2">
+                                    <path
+                                        d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
+                                    <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
+                                    <line x1="1" y1="1" x2="23" y2="23" />
+                                </svg>
+                            </button>
                         </div>
-                    </div>
+                    </fieldset>
+                </div>
 
-                    <div class="action-bar">
-                        <span id="mensagemErro" class="erro"></span>
-                        <button type="submit" class="btn-login">
-                            Login
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                                <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/>
-                                <polyline points="10 17 15 12 10 7"/>
-                                <line x1="15" y1="12" x2="3" y2="12"/>
-                            </svg>
-                        </button>
-                    </div>
-                </form>
-            </div>
+                <div class="erro-msg" id="erroMsg"></div>
+
+                <div class="action-row">
+                    <button type="submit" class="btn-login">
+                        <span>Entrar</span>
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2.2">
+                            <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
+                            <polyline points="10 17 15 12 10 7" />
+                            <line x1="15" y1="12" x2="3" y2="12" />
+                        </svg>
+                    </button>
+                </div>
+            </form>
         </div>
     </div>
 
-    <footer>
-        <div>
-            <strong>SIGAT — Sistema Integrado de Gestão de Atendimento</strong><br>
-            <span>Gestão de Filas e Atendimentos © 2026</span>
+    <footer class="footer-bar">
+        <div class="footer-left">
+            <div class="footer-emblem">TO</div>
+            <div>
+                <strong>Governo do Tocantins</strong>
+                <span>Ambiente Interno · © 2026</span>
+            </div>
         </div>
-        <img src="logo-sigat.png" alt="SIGAT" class="footer-logo">
+        <div class="footer-right">
+            Desenvolvido para gestão interna
+            <span>STI</span>
+        </div>
     </footer>
 
     <script>
-        function alternarSenha() {
-            const input = document.getElementById('password');
-            input.type = input.type === 'password' ? 'text' : 'password';
-        }
+        // --- MOSTRAR / OCULTAR SENHA ---
+        const passInput = document.getElementById('password');
+        const btnTogglePass = document.getElementById('btnTogglePass');
+        const iconEyeOpen = document.getElementById('iconEyeOpen');
+        const iconEyeClosed = document.getElementById('iconEyeClosed');
 
-        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+        btnTogglePass.addEventListener('click', () => {
+            const isHidden = passInput.type === 'password';
+            passInput.type = isHidden ? 'text' : 'password';
+            iconEyeOpen.style.display = isHidden ? 'none' : 'block';
+            iconEyeClosed.style.display = isHidden ? 'block' : 'none';
+        });
+
+        // --- FUNDO ANIMADO THREE.JS ---
+        (function initThreeBackground() {
+            const canvas = document.getElementById('three-bg');
+            if (!canvas || typeof THREE === 'undefined') return;
+
+            const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            renderer.setSize(window.innerWidth, window.innerHeight);
+
+            const scene = new THREE.Scene();
+            const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 100);
+            camera.position.z = 16;
+
+            const count = 85;
+            const positions = new Float32Array(count * 3);
+            const velocities = [];
+
+            for (let i = 0; i < count; i++) {
+                positions[i * 3] = (Math.random() - 0.5) * 26;
+                positions[i * 3 + 1] = (Math.random() - 0.5) * 16;
+                positions[i * 3 + 2] = (Math.random() - 0.5) * 10;
+                velocities.push({
+                    x: (Math.random() - 0.5) * 0.008,
+                    y: (Math.random() - 0.5) * 0.008,
+                    z: (Math.random() - 0.5) * 0.005
+                });
+            }
+
+            const pointsGeo = new THREE.BufferGeometry();
+            pointsGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+
+            const pointsMat = new THREE.PointsMaterial({
+                color: 0x2563eb,
+                size: 0.16,
+                transparent: true,
+                opacity: 0.55
+            });
+
+            const points = new THREE.Points(pointsGeo, pointsMat);
+            scene.add(points);
+
+            const maxLines = 180;
+            const linePositions = new Float32Array(maxLines * 6);
+            const linesGeo = new THREE.BufferGeometry();
+            linesGeo.setAttribute('position', new THREE.BufferAttribute(linePositions, 3));
+
+            const linesMat = new THREE.LineBasicMaterial({
+                color: 0x0284c7,
+                transparent: true,
+                opacity: 0.16
+            });
+
+            const lines = new THREE.LineSegments(linesGeo, linesMat);
+            scene.add(lines);
+
+            let mouseX = 0;
+            let mouseY = 0;
+            window.addEventListener('mousemove', (e) => {
+                mouseX = (e.clientX / window.innerWidth - 0.5) * 2;
+                mouseY = -(e.clientY / window.innerHeight - 0.5) * 2;
+            });
+
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+
+            function animate() {
+                requestAnimationFrame(animate);
+
+                const pos = pointsGeo.attributes.position.array;
+                for (let i = 0; i < count; i++) {
+                    const ix = i * 3;
+                    pos[ix] += velocities[i].x;
+                    pos[ix + 1] += velocities[i].y;
+                    pos[ix + 2] += velocities[i].z;
+
+                    if (pos[ix] > 13 || pos[ix] < -13) velocities[i].x *= -1;
+                    if (pos[ix + 1] > 8 || pos[ix + 1] < -8) velocities[i].y *= -1;
+                    if (pos[ix + 2] > 5 || pos[ix + 2] < -5) velocities[i].z *= -1;
+                }
+                pointsGeo.attributes.position.needsUpdate = true;
+
+                let lineIdx = 0;
+                const lPos = linesGeo.attributes.position.array;
+                const threshold = 3.4;
+
+                for (let i = 0; i < count && lineIdx < maxLines; i++) {
+                    for (let j = i + 1; j < count && lineIdx < maxLines; j++) {
+                        const dx = pos[i * 3] - pos[j * 3];
+                        const dy = pos[i * 3 + 1] - pos[j * 3 + 1];
+                        const dz = pos[i * 3 + 2] - pos[j * 3 + 2];
+                        const dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+
+                        if (dist < threshold) {
+                            const base = lineIdx * 6;
+                            lPos[base] = pos[i * 3];
+                            lPos[base + 1] = pos[i * 3 + 1];
+                            lPos[base + 2] = pos[i * 3 + 2];
+                            lPos[base + 3] = pos[j * 3];
+                            lPos[base + 4] = pos[j * 3 + 1];
+                            lPos[base + 5] = pos[j * 3 + 2];
+                            lineIdx++;
+                        }
+                    }
+                }
+                linesGeo.setDrawRange(0, lineIdx * 2);
+                linesGeo.attributes.position.needsUpdate = true;
+
+                points.rotation.y += (mouseX * 0.14 - points.rotation.y) * 0.03;
+                points.rotation.x += (mouseY * 0.10 - points.rotation.x) * 0.03;
+                lines.rotation.y = points.rotation.y;
+                lines.rotation.x = points.rotation.x;
+
+                renderer.render(scene, camera);
+            }
+
+            animate();
+        })();
+
+        // --- LOGIN ---
+        const API = 'http://127.0.0.1:8000/api/v1';
+
+        document.getElementById('formLogin').addEventListener('submit', async (e) => {
             e.preventDefault();
-            const username = document.getElementById('username').value;
-            const password = document.getElementById('password').value;
-            const erroSpan = document.getElementById('mensagemErro');
-            erroSpan.textContent = '';
+            const erro = document.getElementById('erroMsg');
+            erro.textContent = '';
 
             const formData = new URLSearchParams();
-            formData.append('username', username);
-            formData.append('password', password);
+            formData.append('username', document.getElementById('username').value.trim());
+            formData.append('password', document.getElementById('password').value);
 
             try {
-                const response = await fetch('http://127.0.0.1:8000/api/v1/login', {
+                const res = await fetch(`${API}/login`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
                     body: formData
                 });
 
-                if (!response.ok) {
-                    throw new Error('Usuário ou senha inválidos');
+                const data = await res.json();
+                if (!res.ok) {
+                    erro.textContent = data.detail || 'Usuário ou senha incorretos.';
+                    return;
                 }
 
-                const data = await response.json();
                 localStorage.setItem('sigat_token', data.access_token);
                 window.location.href = 'dashboard.html';
-            } catch (err) {
-                erroSpan.textContent = err.message;
+            } catch (_) {
+                erro.textContent = 'Não foi possível conectar ao servidor (verifique o Uvicorn em 127.0.0.1:8000).';
             }
         });
     </script>
 </body>
+
 </html>

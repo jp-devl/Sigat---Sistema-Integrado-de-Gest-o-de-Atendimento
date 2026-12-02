@@ -21,6 +21,19 @@ class UsuarioDB(Base):
     perfil = Column(String)  # "Gestor" ou "Atendente"
 
 
+class ChamadoAnaliticoDB(Base):
+    __tablename__ = "chamados_analiticos"
+
+    id = Column(Integer, primary_key=True, index=True)
+    protocolo = Column(String, unique=True, index=True)
+    assunto = Column(String)
+    setor = Column(String, index=True)
+    tecnico = Column(String, index=True)
+    categoria = Column(String, default="Suporte Geral")
+    status = Column(String, default="ABERTO")  # ABERTO, EM_ATENDIMENTO, AGUARDANDO, RESOLVIDO
+    data_abertura = Column(String, default=lambda: datetime.now(timezone.utc).strftime("%Y-%m-%d"))
+
+
 class SenhaDB(Base):
     __tablename__ = "senhas"
 
