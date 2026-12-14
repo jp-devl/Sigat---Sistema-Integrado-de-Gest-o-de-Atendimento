@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SRA - Sistema de Relatórios de Atendimento</title>
+    <title>SIGAT - Sistema Integrado de Gestão de Atendimento</title>
     <link rel="icon" type="image/png" href="logo-sra.png">
     <link rel="shortcut icon" type="image/png" href="logo-sra.png">
     <script>
@@ -601,7 +601,8 @@
         })();
 
         // --- LOGIN (COM FALLBACK FRONTEND) ---
-        const API = 'http://127.0.0.1:8000/api/v1';
+        const API_BASE = window.SIGAT_API_BASE || localStorage.getItem('sigat_api_base') || ((window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') ? 'http://127.0.0.1:8000' : window.location.origin);
+        const API = API_BASE.replace(/\/$/, '') + '/api/v1';
 
         document.getElementById('formLogin').addEventListener('submit', async (e) => {
             e.preventDefault();
@@ -630,14 +631,9 @@
 
                 localStorage.setItem('sigat_token', data.access_token);
                 window.location.href = 'dashboard.html';
-            } catch (_) {
-                // Sem backend ativo: entra em modo frontend/demonstração
-                if (usuario && senha) {
-                    localStorage.setItem('sigat_token', 'demo_frontend_token');
-                    window.location.href = 'dashboard.html';
-                } else {
-                    erro.textContent = 'Preencha usuário e senha para continuar.';
-                }
+                        } catch (_) {
+                erro.textContent = 'Não foi possível conectar à API. Verifique se o backend está em execução e a configuração de API_BASE.';
+            }
             }
         });
     </script>

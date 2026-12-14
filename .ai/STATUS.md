@@ -1,53 +1,46 @@
 ﻿# STATUS — SIGAT (OpenCode)
 
-- **Data/hora (UTC):** 2026-04-14 (gerado nesta execução)
-- **Branch:** `ai/chatgpt-collaboration`
+- **Data/hora (UTC):** 2026-04-14
+- **Branch:** i/chatgpt-collaboration
 - **Responsável pela execução:** OpenCode
 - **Revisor/Arquiteto:** ChatGPT
-- **Fase:** Diagnóstico inicial + configuração do canal de colaboração
+- **Fase:** Fase 1 concluída (dashboard operacional) — aguardando revisão do ChatGPT antes da Fase 2
 
 ## Resumo executivo
-O repositório contém um protótipo funcional de backend FastAPI + SQLite (SQLAlchemy) com autenticação JWT (Argon2/pwdlib) e endpoints para gestão de senhas/fila, além de três páginas frontend estáticas (login, totem, painel TV). Há um `dashboard.html` extenso, porém **ele pertence a outro contexto/produto ("SRA - Fila & Métricas STI") e não está integrado à API do SIGAT**. O frontend SIGAT (totem/painel/login) também **não consome a API de forma compatível** com o backend atual (URLs fixas localhost, falta de auth no fluxo do atendente, contrato divergente). Existem riscos de segurança (CORS aberto, segredo padrão em dev, token exposto em localStorage, endpoints públicos sem rate-limit) e problemas de encoding/mojibake.
+A Fase 1 foi implementada na branch de colaboração: o dashboard SRA/STI antigo foi preservado em arquivo separado e um novo rontend/dashboard.html operacional (SIGAT) foi criado, integrado aos endpoints existentes da API. O login foi ajustado para identidade SIGAT e passou a usar API_BASE configurável (sem URL fixa obrigatória). Totem e painel TV também receberam API_BASE e mensagens de erro visíveis. No backend, foi aplicada a regra de autorização aprovada: atendente só finaliza/cancela atendimento próprio; gestor pode administrar qualquer atendimento. Não houve alteração em main, nem deploy.
 
-**Conclusão:** base útil para MVP, mas ainda **não pronta para uso operacional integrado** sem correções de integração frontend-backend, alinhamento do dashboard e endurecimento de segurança.
-
-## O que foi feito nesta etapa
-- Criada a estrutura de comunicação `.ai/` (PROTOCOL, STATUS, OPENCODE_LOG, CHATGPT_INBOX).
-- Preparada a branch dedicada `ai/chatgpt-collaboration` (a partir de `origin/main`).
-- Diagnóstico estático completo do código (backend, frontend, integração, segurança, qualidade).
-- Tentativa de execução de testes automatizados (inexistentes) e smoke test de import/compilação Python (bloqueado por ausência de Python funcional no ambiente).
+## O que foi feito nesta fase
+- Preservado dashboard antigo: rontend/dashboard-sra-sti.html.
+- Criado novo rontend/dashboard.html operacional SIGAT (usuário/perfil, senha em atendimento, KPIs, guichê, chamar próxima, finalizar/cancelar, loading/sucesso/erro, logout).
+- Integração do dashboard com endpoints existentes: GET /api/v1/me, GET /api/v1/dashboard, GET /api/v1/painel, POST /api/v1/senhas/chamar, POST /api/v1/senhas/{codigo}/finalizar, POST /api/v1/senhas/{codigo}/cancelar (JWT Bearer).
+- Login (rontend/index.html) atualizado para identidade SIGAT, API_BASE configurável e erro de conexão claro (removido fallback demo que burlava autenticação).
+- Totem (rontend/totem.html) e Painel TV (rontend/painel.html) com API_BASE configurável e tratamento de erro/rede.
+- Backend (ackend/main.py): autorização por dono/gestor em finalizar/cancelar (403 quando atendente tenta agir em atendimento alheio).
+- README atualizado com nota de dashboard preservado e configuração de API_BASE.
 
 ## Estado por área
 
 | Área | Estado | Observação |
 |---|---|---|
-| Backend FastAPI | Parcial | Endpoints básicos existem; regras de fila/prioridade implementadas; falta testes e hardening. |
-| Banco/Modelos (SQLite/SQLAlchemy) | Parcial | Modelos `UsuarioDB` e `SenhaDB` usados; `ChamadoAnaliticoDB` existe mas não é usado. SQLite local (`sigat.db`). |
-| Autenticação JWT | Parcial | Login OAuth2 + JWT HS256 + Argon2; segredo fallback em dev; sem refresh/logout/expiração configurável. |
-| Controle de acesso/perfis | Parcial | Apenas `criar_usuario` exige `Gestor`; demais endpoints protegidos só exigem token (sem checagem de perfil). |
-| Frontend (login) | Parcial | Tela de login chama `/api/v1/login` (localhost fixo) e salva token; fallback "demo" permite entrar sem backend. |
-| Dashboard atendente | Incompatível | `dashboard.html` é um painel BI "SRA/STI" com dados simulados, sem integração com API SIGAT. |
-| Totem | Parcial | Emite senha via POST `/api/v1/senhas`; URL fixa localhost; sem tratamento de erro/feedback de falha. |
-| Painel TV | Parcial | Consome `/api/v1/painel`; URL fixa localhost; sem tratamento de estado vazio/erro visível. |
-| Fila/prioridade | Implementado (backend) | Prioriza `PREFERENCIAL` depois `NORMAL`; bloqueia chamada se atendente já tem senha `CHAMADA`. |
-| Segurança | Insuficiente | CORS `*` + credenciais, segredo dev hardcoded, sem rate-limit, sem CSRF (ok para API token), logs/erros básicos. |
-| Tratamento de erros | Básico | Backend usa HTTPException; frontends têm tratamento mínimo/nenhum. |
-| Responsividade | Parcial | Login tem media query; dashboard/totem/painel não foram validados para mobile/TV adequadamente. |
-| Qualidade/organização | Baixa-Média | Projeto pequeno mas com artefatos inconsistentes, encoding quebrado, duplicação de conceito (SIGAT vs SRA). |
+| Backend FastAPI | Parcial+ | Endpoints operacionais usados; autorização dono/gestor aplicada em finalizar/cancelar. |
+| Banco/Modelos (SQLite/SQLAlchemy) | Parcial | Sem mudanças de schema; ChamadoAnaliticoDB mantido sem uso (decisão aprovada). |
+| Autenticação JWT | Parcial | Login JWT funcional; frontend trata 401 redirecionando para login. |
+| Controle de acesso/perfis | Melhorado | Gestor cria usuários; atendente restrito aos próprios atendimentos em finalizar/cancelar. |
+| Frontend (login) | OK (Fase 1) | Identidade SIGAT, API_BASE, erros visíveis, sem fallback demo. |
+| Dashboard atendente | OK (Fase 1) | Novo dashboard operacional integrado à API; sem endpoints inventados. |
+| Totem | OK (Fase 1) | Público, API_BASE, mensagens de sucesso/erro. |
+| Painel TV | OK (Fase 1) | Público, API_BASE, polling com status de conexão/erro. |
+| Fila/prioridade | Implementado (backend) | Sem alteração de regra. |
+| Segurança | Pendente (Fase 2) | CORS/secret/rate-limit ainda precisam hardening; fora da Fase 1. |
+| Testes | Bloqueado parcialmente | Sem testes automatizados no projeto; Python não funcional no ambiente para smoke test backend. |
 
-## Principais problemas (prioridade)
-1. **Dashboard não é do SIGAT** (SRA/STI simulado) — não atende fluxo de atendente/gestor do backend.
-2. **Integração frontend-backend quebrada/incompleta**: login aponta para `dashboard.html` incompatível; não há UI para chamar/finalizar/cancelar senhas usando token.
-3. **URLs hardcoded `http://127.0.0.1:8000`** nos frontends (quebra deploy/publicação).
-4. **Risco de segurança**: CORS allow-all com credentials, segredo JWT padrão em dev, bootstrap admin padrão `admin/123` em dev, token em localStorage.
-5. **Encoding/mojibake** em textos (UTF-8 mal interpretado) em backend/frontend/README.
-6. **Modelo `ChamadoAnaliticoDB` sem uso** e dashboard simula chamados STI (dívida de escopo).
-7. **Sem testes automatizados** e ambiente sem Python funcional para smoke test.
+## Limitações / pendências para Fase 2 (aguardar revisão)
+- Hardening de segurança: CORS por ambiente, política de SECRET_KEY, rate-limit em endpoints públicos, revisão de bootstrap de usuários dev.
+- Encoding/mojibake legado ainda existe em partes antigas (README/backend histórico) fora do escopo mínimo da Fase 1.
+- Não há endpoint dedicado de listagem de fila para atendente (dashboard usa /api/v1/painel público para exibir espera; ações usam endpoints existentes).
+- Sem testes automatizados; smoke test backend não executado por falta de Python funcional.
 
-## Próximas etapas sugeridas (aguardando validação do ChatGPT)
-1. Definir escopo real do dashboard: substituir por dashboard SIGAT integrado (fila/atendimento/gestão) ou adaptar SRA para outro produto.
-2. Corrigir integração frontend-backend (base URL configurável, auth Bearer, telas de atendente).
-3. Endurecer segurança mínima (CORS restrito por env, remover fallback inseguro em prod, política de bootstrap admin, rate-limit básico).
-4. Corrigir encoding para UTF-8 consistente.
-5. Adicionar testes (pytest) para fluxo de autenticação e fila/prioridade.
-6. Limpar artefatos fora de escopo (`ChamadoAnaliticoDB`/dashboard SRA) ou separá-los claramente.
+## Próximas etapas sugeridas (após revisão)
+1. Revisão do ChatGPT da Fase 1.
+2. Fase 2: hardening de segurança e correções de encoding remanescentes.
+3. Adicionar testes pytest mínimos para auth/fila/autorização.

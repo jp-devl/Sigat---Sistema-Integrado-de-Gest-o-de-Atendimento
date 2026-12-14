@@ -2,15 +2,18 @@
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SIGAT - Painel de Chamada</title>
     <style>
-        body { font-family: 'Segoe UI', sans-serif; margin: 0; background: #0f172a; color: white; display: flex; height: 100vh; }
-        .principal { flex: 2; display: flex; flex-direction: column; justify-content: center; align-items: center; border-right: 2px solid #1e293b; }
-        .lateral { flex: 1; padding: 30px; background: #1e293b; }
+        body { font-family: 'Segoe UI', sans-serif; margin: 0; background: #0f172a; color: white; display: flex; min-height: 100vh; }
+        .principal { flex: 2; display: flex; flex-direction: column; justify-content: center; align-items: center; border-right: 2px solid #1e293b; padding: 24px; text-align: center; }
+        .lateral { flex: 1; padding: 30px; background: #1e293b; min-width: 280px; }
         .label { font-size: 28px; color: #94a3b8; text-transform: uppercase; letter-spacing: 2px; }
-        .senha-destaque { font-size: 140px; font-weight: bold; color: #38bdf8; margin: 10px 0; }
-        .guiche-destaque { font-size: 54px; font-weight: bold; background: #004a8d; padding: 15px 40px; border-radius: 12px; }
-        .item-historico { background: #334155; padding: 15px; border-radius: 8px; margin-bottom: 12px; display: flex; justify-content: space-between; font-size: 22px; }
+        .senha-destaque { font-size: 140px; font-weight: bold; color: #38bdf8; margin: 10px 0; line-height: 1; }
+        .guiche-destaque { font-size: 54px; font-weight: bold; background: #004a8d; padding: 15px 40px; border-radius: 12px; max-width: 100%; }
+        .item-historico { background: #334155; padding: 15px; border-radius: 8px; margin-bottom: 12px; display: flex; justify-content: space-between; gap: 12px; font-size: 22px; }
+        #statusPainel { margin-top: 16px; font-size: 14px; color: #cbd5e1; line-height: 1.4; }
+        @media (max-width: 900px) { body { flex-direction: column; } .principal { border-right: none; border-bottom: 2px solid #1e293b; } .senha-destaque { font-size: 96px; } .guiche-destaque { font-size: 36px; } }
     </style>
 </head>
 <body>
@@ -22,30 +25,50 @@
 </div>
 
 <div class="lateral">
-    <h2>Últimas Chamadas</h2>
+    <h2>?ltimas Chamadas</h2>
     <div id="listaHistorico"></div>
+    <div id="statusPainel">Conectando...</div>
 </div>
 
 <script>
+    const API_BASE = window.SIGAT_API_BASE || localStorage.getItem('sigat_api_base') || ((window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') ? 'http://127.0.0.1:8000' : window.location.origin);
+    const API = API_BASE.replace(/\/$/, '') + '/api/v1';
+
+    function setStatus(msg, isError) {
+        const el = document.getElementById('statusPainel');
+        el.textContent = msg;
+        el.style.color = isError ? '#fca5a5' : '#cbd5e1';
+    }
+
     async function atualizarTV() {
         try {
-            const res = await fetch('http://127.0.0.1:8000/api/v1/painel');
-            const dados = await res.json();
-
-            if (dados.atual) {
-                document.getElementById('senhaAtual').textContent = dados.atual.codigo;
-                document.getElementById('guicheAtual').textContent = dados.atual.guiche;
+            const res = await fetch(API + '/painel', { headers: { 'Accept': 'application/json' } });
+            const dados = await res.json().catch(() => ({}));
+            if (!res.ok) {
+                setStatus('Erro ao carregar painel (HTTP ' + res.status + ').', true);
+                return;
             }
 
+            if (dados.atual) {
+                document.getElementById('senhaAtual').textContent = dados.atual.codigo || '---';
+                document.getElementById('guicheAtual').textContent = dados.atual.guiche || 'Guich? n?o informado';
+            } else {
+                document.getElementById('senhaAtual').textContent = '---';
+                document.getElementById('guicheAtual').textContent = 'Aguardando';
+            }
+
+            const historico = Array.isArray(dados.historico) ? dados.historico : [];
             const histDiv = document.getElementById('listaHistorico');
-            histDiv.innerHTML = dados.historico.map(item => `
+            histDiv.innerHTML = historico.length ? historico.map(item => `
                 <div class="item-historico">
-                    <strong>${item.codigo}</strong>
-                    <span>${item.guiche}</span>
+                    <strong>${item.codigo || '-'}</strong>
+                    <span>${item.guiche || '-'}</span>
                 </div>
-            `).join('');
+            `).join('') : '<div style="color:#94a3b8;">Nenhuma chamada recente.</div>';
+
+            setStatus('Atualizado em ' + new Date().toLocaleTimeString('pt-BR') + ' ? API: ' + API, false);
         } catch (e) {
-            console.error('Erro ao atualizar painel:', e);
+            setStatus('Falha de conex?o com a API. Verifique o backend e a configura??o de API_BASE.', true);
         }
     }
 
